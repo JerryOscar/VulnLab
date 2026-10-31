@@ -22,7 +22,7 @@ the NumPy training loop and the scikit-learn check.
 
 | Path | What it is |
 |---|---|
-| `app.py` | The Streamlit page: controls, dataset summary, loss curve, learned weights |
+| `app.py` | The Streamlit page: controls (Train, Step, Next line, Reset), dataset summary, pseudo-code stepper, loss curve, learned weights |
 | `engine.py` | Gradient-descent loop as a generator. Arrays in, numbers out |
 | `data.py` | Reads a CSV from `data/`, picks the features, splits and scales |
 | `plots.py` | matplotlib figures (loss curve) |
