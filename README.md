@@ -22,10 +22,10 @@ the NumPy training loop and the scikit-learn check.
 
 | Path | What it is |
 |---|---|
-| `app.py` | The Streamlit page: controls (Train, Step, Next line, Reset), dataset summary, pseudo-code stepper, loss curve, learned weights |
+| `app.py` | The Streamlit page: sidebar controls and five tabs (the data, watch it learn, one vulnerability, one weight up close, what it learned) |
 | `engine.py` | Gradient-descent loop as a generator. Arrays in, numbers out |
-| `data.py` | Reads a CSV from `data/`, picks the features, splits and scales |
-| `plots.py` | matplotlib figures (loss curve) |
+| `data.py` | Reads a CSV and `schema.md` from `data/`, picks the features, splits and scales |
+| `plots.py` | matplotlib figures (loss curve, weights chart, sigmoid curve, one-weight curve) |
 | `build_dataset.py` | Offline dataset build. Writes `data/vulnlab_prioritization.csv` and `data/schema.md` |
 | `data/schema.md` | Every column, its source, the label rule, and the source versions |
 | `notebooks/01_numpy_training_loop.ipynb` | Gradient-descent loop as a generator, toy test, real data, scikit-learn check |

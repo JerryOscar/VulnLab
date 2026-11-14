@@ -18,6 +18,25 @@ LABEL = "label"
 HELD_OUT = {"kev_listed"}
 
 
+def read_schema():
+    """The column table and the label rule from data/schema.md, so the app's data dictionary
+    and the documentation can't disagree. Returns ({column: {type, range, source, notes}},
+    label rule text). Both are empty if there is no schema file."""
+    columns, rule, section = {}, [], None
+    path = DATA_DIR / "schema.md"
+    if not path.exists():
+        return columns, ""
+    for line in path.read_text().splitlines():
+        if line.startswith("## "):
+            section = line[3:].strip()
+        elif section == "Columns" and line.startswith("| `"):
+            name, kind, span, source, notes = (c.strip() for c in line.strip().strip("|").split("|"))
+            columns[name.strip("`")] = {"type": kind, "range": span, "source": source, "notes": notes}
+        elif section == "Label rule" and line.strip():
+            rule.append(line.strip())
+    return columns, " ".join(rule)
+
+
 def list_datasets():
     return sorted(p.stem for p in DATA_DIR.glob("*.csv"))
 
@@ -34,10 +53,16 @@ def load_dataset(name):
     return df[features].to_numpy(dtype=float), df[LABEL].to_numpy(), features
 
 
+def split_indices(y, test_size=0.2):
+    """CSV row numbers of the training and test rows. Lets the app show the real CVE behind
+    a training row."""
+    return train_test_split(np.arange(len(y)), test_size=test_size, random_state=SEED, stratify=y)
+
+
 def split_and_scale(X, y, test_size=0.2):
     """80/20 stratified split, then z-score using the training rows only (same as the notebook)."""
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=test_size, random_state=SEED, stratify=y)
+    train, test = split_indices(y, test_size)
+    X_train, X_test, y_train, y_test = X[train], X[test], y[train], y[test]
     mu = X_train.mean(axis=0)
     sd = X_train.std(axis=0)
     sd[sd == 0] = 1.0                                  # a constant column would divide by zero
