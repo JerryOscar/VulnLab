@@ -1,13 +1,15 @@
 """VulnLab: watch a model learn to sort vulnerabilities into FIX NOW and DEFER.
 
-Build steps 4-5: pick a dataset, set the learning rate and iteration limit, then press Train to
+Build steps 4-7: pick a dataset, set the learning rate and iteration limit, then press Train to
 watch the loss curve fall, or press Step / Next line to run the loop by hand and watch the
 highlighted step and the numbers change. Play presses Next line for you, at the speed set by
 the Seconds per line slider. Show the math swaps the plain-English explanation for the
-formulas and the arithmetic.
+formulas and the arithmetic. The threshold slider in tab 6 turns the model's chances back into
+FIX NOW and DEFER calls and shows what that costs.
 
-The page is five numbered tabs, in the order a learner should read them: the data, the
-training loop, one vulnerability, one weight with the others frozen, and what it learned.
+The page is six numbered tabs, in the order a learner should read them: the data, the
+training loop, one vulnerability, one weight with the others frozen, what it learned, and
+making the call.
 
     streamlit run app.py
 
@@ -27,6 +29,7 @@ import streamlit as st
 import data
 import engine
 import plots
+import validate
 
 LEARNING_RATES = [0.001, 0.01, 0.05, 0.1, 0.5, 1.0]
 FRAMES = 60          # how many times the loss curve is redrawn during one Train run
@@ -78,8 +81,15 @@ st.set_page_config(page_title="VulnLab", layout="wide")
 def prepare(name):
     X, y, features = data.load_dataset(name)
     X_train, X_test, y_train, y_test = data.split_and_scale(X, y)
-    train_rows, _ = data.split_indices(y)
-    return X_train, X_test, y_train, y_test, features, train_rows
+    train_rows, test_rows = data.split_indices(y)
+    return X_train, X_test, y_train, y_test, features, train_rows, test_rows
+
+
+@st.cache_data
+def sklearn_chances(name):
+    """scikit-learn's chance of FIX NOW for every test row (R25). Trained once per dataset."""
+    X_train, X_test, y_train, *_ = prepare(name)
+    return validate.sklearn_model(X_train, y_train).predict_proba(X_test)[:, 1]
 
 
 def draw(target, fig):
@@ -335,7 +345,7 @@ n_iters = run["n_iters"] if started else st.session_state.n_iters
 math = st.session_state.math
 
 df = data.read_csv(name)
-X_train, X_test, y_train, y_test, features, train_rows = prepare(name)
+X_train, X_test, y_train, y_test, features, train_rows, test_rows = prepare(name)
 weights = state["weights"] if started else np.zeros(len(features))
 bias = state["bias"] if started else 0.0
 labels = [friendly(f) for f in features]
@@ -356,9 +366,9 @@ with st.container(border=True):
         "sidebar: **Next line** shows one step at a time, **Play** runs on its own. On a phone, "
         "open the sidebar with the arrow at the top left.")
 
-tab_data, tab_learn, tab_one, tab_weight, tab_learned = st.tabs(
+tab_data, tab_learn, tab_one, tab_weight, tab_learned, tab_call = st.tabs(
     ["1 · The data", "2 · Watch it learn", "3 · One vulnerability", "4 · One weight up close",
-     "5 · What it learned"])
+     "5 · What it learned", "6 · Make the call"])
 
 # ---- Tab 3 is built first: its picker chooses the vulnerability the other tabs talk about ----
 with tab_one:
@@ -599,6 +609,78 @@ with tab_learned:
             learned = learned.sort_values("weight", ascending=False)
             learned.loc["bias"] = bias
             st.dataframe(learned.style.format("{:+.3f}"))
+
+# ---- Tab 6: the threshold turns chances into decisions (R19 to R27), on rows it never saw ----
+with tab_call:
+    st.markdown("The model gives every vulnerability a chance of FIX NOW. The **threshold** is "
+                f"where you draw the line. These are the {len(y_test):,} vulnerabilities held "
+                "back for testing, so the model has never seen them.")
+    if not started:
+        st.info("Nothing learned yet, so every chance is 50%. Run the model with the buttons in "
+                "the sidebar, or press **Train**.")
+    else:
+        if not finished:
+            st.caption(f"The model is still learning (iteration {state['step']:,} of "
+                       f"{n_iters:,}). Press **Train** to finish for the final numbers.")
+        t = st.slider("Threshold: say FIX NOW when the chance is at least", 0.0, 1.0, 0.5, 0.01,
+                      key="threshold", help="Lower it to catch more of the urgent ones. Raise it "
+                                            "to flag fewer and be surer about each one.")
+        chances = engine.predict_proba(X_test, weights, bias)
+        calls = engine.apply_threshold(chances, t)
+        mine = validate.score(y_test, calls)
+        kev = df["kev_listed"].to_numpy()[test_rows] if "kev_listed" in df else None
+
+        c1, c2, c3, c4, c5 = st.columns(5)
+        c1.metric("Called FIX NOW", f"{int(calls.sum()):,}")
+        c2.metric("Called DEFER", f"{int((calls == 0).sum()):,}")
+        c3.metric("Accuracy", f"{mine['accuracy']:.1%}", help="Calls that match the real answer.")
+        c4.metric("Precision", f"{mine['precision']:.1%}",
+                  help="Of the ones it called FIX NOW, how many really were.")
+        c5.metric("Recall", f"{mine['recall']:.1%}",
+                  help="Of the ones that really were FIX NOW, how many it caught.")
+
+        if kev is not None:
+            deferred_kev = int(kev[calls == 0].sum())
+            readout = (f"You just deferred **{deferred_kev:,}** vulnerabilities that are in the "
+                       f"KEV catalog, out of {int(kev.sum()):,} KEV rows in the test data. "
+                       "Attackers are already using those.")
+            (st.error if deferred_kev else st.success)(readout)
+
+        matrix_col, curve_col = st.columns([2, 3])
+        with matrix_col:
+            st.markdown("**Confusion matrix**")
+            st.table(pd.DataFrame(
+                {"Really FIX NOW": [f"{mine['tp']:,} caught", f"{mine['fn']:,} missed"],
+                 "Really DEFER": [f"{mine['fp']:,} false alarms", f"{mine['tn']:,} right"]},
+                index=["Model says FIX NOW", "Model says DEFER"]))
+            st.caption("Missed is the costly corner: urgent vulnerabilities that would wait. "
+                       "False alarms cost time but nothing gets left open.")
+        with curve_col:
+            grid = np.linspace(0.01, 0.99, 99)
+            sweep = [validate.score(y_test, engine.apply_threshold(chances, g)) for g in grid]
+            draw(st, plots.threshold_curve(grid, [s["precision"] for s in sweep],
+                                           [s["recall"] for s in sweep], t))
+            st.caption("Lower the threshold and it catches more of the real FIX NOW rows, but "
+                       "more of what it flags turns out not to be urgent. There is no setting "
+                       "that wins both. Picking one is a security decision, not a math one.")
+
+        st.markdown("**Check: does the hand-written loop match scikit-learn?**")
+        theirs = validate.score(y_test, engine.apply_threshold(sklearn_chances(name), t))
+        compare = pd.DataFrame({"VulnLab (NumPy)": [mine[m] for m in validate.METRICS],
+                                "scikit-learn": [theirs[m] for m in validate.METRICS]},
+                               index=[m.capitalize() if m != "f1" else "F1"
+                                      for m in validate.METRICS])
+        compare["Difference"] = (compare["VulnLab (NumPy)"] - compare["scikit-learn"]).abs()
+        st.table(compare.style.format("{:.4f}"))
+        if validate.agree(mine, theirs):
+            st.markdown(f"**They agree** within {validate.TOLERANCE} on every metric, at this "
+                        "threshold. scikit-learn trains the same kind of model its own way, so the "
+                        "hand-written loop is doing the math right.")
+        else:
+            st.markdown(f"**They don't agree yet** (more than {validate.TOLERANCE} apart on at "
+                        "least one metric). scikit-learn trains all the way to the bottom. If "
+                        "the loop is still learning, or the learning rate is small, it hasn't "
+                        "got there yet.")
 
 # ---- Play: wait, run one line, redraw the page. Any click (like Pause) interrupts the wait. ----
 if st.session_state.playing:

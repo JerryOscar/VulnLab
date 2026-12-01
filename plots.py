@@ -81,6 +81,25 @@ def one_weight_curve(values, losses, now, slope, step_to, tried, label):
     return fig
 
 
+def threshold_curve(thresholds, precision, recall, t):
+    """Precision and recall for every threshold, with the one the learner picked marked. Lower
+    the threshold and more rows are called FIX NOW: recall goes up and precision goes down."""
+    fig, ax = plt.subplots(figsize=(7, 3.4))
+    ax.plot(thresholds, recall, color=FIX_NOW, linewidth=2,
+            label="recall: real FIX NOW rows it caught")
+    ax.plot(thresholds, precision, color=DEFER, linewidth=2,
+            label="precision: FIX NOW calls that were right")
+    ax.axvline(t, color="black", linestyle="--", linewidth=1.5, label=f"your threshold ({t:.2f})")
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1.05)
+    ax.set_xlabel("threshold (FIX NOW when the chance is at least this)", fontsize=9)
+    ax.set_ylabel("share", fontsize=9)
+    ax.legend(fontsize=8, loc="lower left")
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    return fig
+
+
 def sigmoid_curve(z, p, label):
     """The S-curve that turns a score into a probability, with one vulnerability on it. The
     dot is colored by the real answer, so a dot on the wrong side of the line is a mistake."""
