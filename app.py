@@ -671,16 +671,17 @@ with tab_call:
                                index=[m.capitalize() if m != "f1" else "F1"
                                       for m in validate.METRICS])
         compare["Difference"] = (compare["VulnLab (NumPy)"] - compare["scikit-learn"]).abs()
-        st.table(compare.style.format("{:.4f}"))
+        table_col, verdict_col = st.columns([3, 2])
+        table_col.table(compare.style.format("{:.4f}"))
         if validate.agree(mine, theirs):
-            st.markdown(f"**They agree** within {validate.TOLERANCE} on every metric, at this "
-                        "threshold. scikit-learn trains the same kind of model its own way, so the "
-                        "hand-written loop is doing the math right.")
+            verdict_col.markdown(f"**They agree** within {validate.TOLERANCE} on every metric, "
+                                 "at this threshold. scikit-learn trains the same kind of model "
+                                 "its own way, so the hand-written loop is doing the math right.")
         else:
-            st.markdown(f"**They don't agree yet** (more than {validate.TOLERANCE} apart on at "
-                        "least one metric). scikit-learn trains all the way to the bottom. If "
-                        "the loop is still learning, or the learning rate is small, it hasn't "
-                        "got there yet.")
+            verdict_col.markdown(f"**They don't agree yet** (more than {validate.TOLERANCE} "
+                                 "apart on at least one metric). scikit-learn trains all the way "
+                                 "to the bottom. If the loop is still learning, or the learning "
+                                 "rate is small, it hasn't got there yet.")
 
 # ---- Play: wait, run one line, redraw the page. Any click (like Pause) interrupts the wait. ----
 if st.session_state.playing:
