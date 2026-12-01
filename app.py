@@ -83,7 +83,7 @@ def prepare(name):
 
 
 def draw(target, fig):
-    target.pyplot(fig)
+    target.pyplot(fig, width=int(fig.get_figwidth() * 100))
     plt.close(fig)
 
 
@@ -314,14 +314,11 @@ with st.sidebar:
                           "and it overshoots.")
     st.slider("Iterations", 50, 2000, 1000, step=50, key="n_iters", disabled=started,
               help="How many times the model goes through the four steps.")
-    train_clicked = st.button("Train", type="primary", disabled=finished,
-                              help="Run every remaining iteration without stopping.")
-    st.button("Step", on_click=step, disabled=finished,
-              help="Run one full iteration: all four steps.")
-    st.button("Next line", on_click=next_line, disabled=finished,
-              help="Run one of the four steps.")
+    train_clicked = st.button("Train", type="primary", disabled=finished)
+    st.button("Step", on_click=step, disabled=finished)
+    st.button("Next line", on_click=next_line, disabled=finished)
     st.button("Pause" if st.session_state.playing else "Play", on_click=toggle_play,
-              disabled=finished, help="Press Next line automatically until you press Pause.")
+              disabled=finished)
     st.slider("Seconds per line", 0.2, 3.0, 1.0, step=0.1, key="delay",
               help="How long Play waits before running the next line. You can change it while "
                    "it plays.")
