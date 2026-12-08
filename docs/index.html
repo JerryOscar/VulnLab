@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AC-5 VulnLab | Jerry Oscar | AI 7993 AI Capstone, Fall 2026</title>
+<meta name="description" content="VulnLab: watch a machine-learning model learn to sort vulnerabilities into FIX NOW and DEFER, one step at a time. AI 7993 AI Capstone, Fall 2026, Kennesaw State University.">
+<style>
+  :root {
+    --ink: #16181d; --muted: #5b616e; --line: #e3e1dc; --paper: #fbfaf7; --card: #ffffff;
+    --fix: #c62828; --defer: #1f5fa8; --accent: #16181d;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+         font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  a { color: inherit; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+
+  .bar { border-bottom: 1px solid var(--line); background: var(--card); }
+  .bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 56px; }
+  .id { font-weight: 700; letter-spacing: .01em; display: flex; align-items: center; gap: 10px; }
+  .tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; padding: 3px 8px; border-radius: 4px;
+         background: var(--ink); color: #fff; }
+  .course { font-size: 14px; color: var(--muted); text-align: right; }
+
+  .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 44px;
+          align-items: center; padding-top: 34px; padding-bottom: 34px; }
+  .eyebrow { margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .08em;
+             text-transform: uppercase; color: var(--muted); }
+  h1 { margin: 0; font-size: 52px; line-height: 1.05; letter-spacing: -.02em; }
+  .lede { margin: 14px 0 10px; font-size: 21px; line-height: 1.4; }
+  .fix { color: var(--fix); } .defer { color: var(--defer); }
+  .sub { margin: 0 0 20px; color: var(--muted); }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 8px;
+         border: 1px solid var(--line); background: var(--card); text-decoration: none; font-weight: 600;
+         font-size: 15px; transition: border-color .15s, transform .15s; }
+  .btn:hover { border-color: var(--ink); transform: translateY(-1px); }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.pending { opacity: .55; pointer-events: none; }
+  .btn small { font-weight: 500; font-size: 12px; opacity: .8; }
+
+  .docs { margin: 16px 0 0; font-size: 14.5px; color: var(--muted); }
+  .docs a { white-space: nowrap; color: var(--ink); font-weight: 600; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  .docs a:hover { text-decoration-color: var(--ink); }
+  .docs a.pending { opacity: .55; pointer-events: none; font-weight: 500; }
+
+  .person { display: flex; align-items: center; gap: 14px; margin-top: 24px; padding-top: 20px;
+            border-top: 1px solid var(--line); }
+  .person img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex: none; }
+  .person b { font-size: 16px; }
+  .person span { display: block; font-size: 14px; color: var(--muted); line-height: 1.45; }
+
+  .shot { margin: 0; }
+  .frame { border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: var(--card);
+           box-shadow: 0 18px 40px -18px rgba(22, 24, 29, .28); }
+  .frame .dots { height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 12px;
+                 border-bottom: 1px solid var(--line); background: #f3f2ee; }
+  .frame .dots i { width: 9px; height: 9px; border-radius: 50%; background: #d6d3cc; }
+  .frame img { display: block; width: 100%; height: auto; }
+  figcaption { margin-top: 10px; font-size: 13.5px; color: var(--muted); }
+
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line);
+           border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 56px; }
+  .fact { background: var(--card); padding: 18px 20px; }
+  .fact b { display: block; font-size: 26px; letter-spacing: -.01em; }
+  .fact span { font-size: 14px; color: var(--muted); }
+
+  h2 { font-size: 26px; letter-spacing: -.01em; margin: 0 0 14px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; margin-bottom: 56px; }
+  .steps { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 10px 0;
+              border-bottom: 1px solid var(--line); }
+  .steps li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; display: grid;
+                      place-items: center; font-weight: 700; font-size: 14px; background: #efede8; }
+  .steps code { font: 13.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+  .tabs { margin: 0; padding-left: 20px; } .tabs li { padding: 4px 0; }
+  .split { display: grid; grid-template-columns: 6fr 5fr; gap: 44px; align-items: start; margin-bottom: 56px; }
+  .split p { margin: 0 0 12px; }
+  .stack { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .stack span { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); }
+
+  footer { border-top: 1px solid var(--line); padding: 22px 0 34px; font-size: 13.5px; color: var(--muted); }
+  footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  @media (max-width: 900px) {
+    .hero, .cols, .split { grid-template-columns: 1fr; gap: 28px; }
+    .facts { grid-template-columns: repeat(2, 1fr); }
+    h1 { font-size: 42px; }
+    .course { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <div class="id"><span class="tag">AC-5</span> VulnLab</div>
+    <div class="course">AI 7993 AI Capstone &middot; Fall Semester 2026 &middot; Kennesaw State University</div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero">
+    <div>
+      <p class="eyebrow">AC-5 &middot; AI 7993 Capstone &middot; Fall 2026</p>
+      <h1>VulnLab</h1>
+      <p class="lede">Watch a machine-learning model learn to sort vulnerabilities into
+        <b class="fix">FIX NOW</b> and <b class="defer">DEFER</b>, one step at a time.</p>
+      <p class="sub">Logistic regression written by hand in NumPy, trained on 10,000 real CVEs
+        from NIST NVD, FIRST EPSS and the CISA KEV catalog, in a Streamlit app you can run
+        one line of the training loop at a time.</p>
+
+      <nav class="actions" aria-label="Project links">
+        <a class="btn primary" id="video-link" href="https://youtu.be/seew6mUeMug" target="_blank" rel="noopener">&#9654;&ensp;Watch the presentation</a>
+        <a class="btn" href="pdf/AC-5-FinalReport.pdf">Final report (PDF)</a>
+        <a class="btn" id="app-link" href="https://vulnlab-jerryoscar.streamlit.app/" target="_blank" rel="noopener">Try the live app</a>
+        <a class="btn" href="https://github.com/JerryOscar/VulnLab">GitHub</a>
+      </nav>
+
+      <p class="docs">More documents (PDF):
+        <a href="pdf/AC-5-Requirements.pdf">Requirements (SRS)</a> &middot;
+        <a href="pdf/AC-5-Design.pdf">Design (SDD)</a> &middot;
+        <a id="slides-link" href="pdf/AC-5-Final-Presentation.pdf">Presentation slides</a></p>
+
+      <div class="person">
+        <img src="assets/headshot.jpg" alt="Jerry Oscar">
+        <div>
+          <b>Jerry Oscar</b>
+          <span>MS in Artificial Intelligence student, Kennesaw State University. Works in vulnerability management.</span>
+          <span>Solo project &middot; Instructor: Dr. Arthur Choi</span>
+        </div>
+      </div>
+    </div>
+
+    <figure class="shot">
+      <div class="frame">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <img src="assets/vulnlab-app.jpg" width="1800" height="1125"
+             alt="VulnLab's Watch it learn tab right after the Adjust step. The four pseudo-code steps are listed with the active one highlighted, next to a bar chart of the weights with dashed outlines showing each weight before the update.">
+      </div>
+      <figcaption>Tab 2, Watch it learn. The highlighted line just ran, and the dashed outlines show where each weight was before it.</figcaption>
+    </figure>
+  </section>
+
+  <section class="wrap">
+    <div class="facts">
+      <div class="fact"><b>87.6%</b><span>right on 2,000 CVEs it never saw</span></div>
+      <div class="fact"><b>0.0000</b><span>gap to scikit-learn on accuracy, precision, recall and F1</span></div>
+      <div class="fact"><b>10,000</b><span>real CVEs from 2018 to 2026, 22.6% FIX NOW</span></div>
+      <div class="fact"><b>0.33 s</b><span>per Step, with the whole page redrawn</span></div>
+    </div>
+
+    <div class="cols">
+      <div>
+        <h2>How it learns</h2>
+        <ol class="steps">
+          <li><div><b>Guess.</b> Each fact times its weight, added up, through the S-curve.<br><code>p = sigmoid(Xw + b)</code></div></li>
+          <li><div><b>Measure the mistake.</b> The average log loss over the training rows.<br><code>loss = log loss(p, y)</code></div></li>
+          <li><div><b>Work out which way to adjust.</b> The gradient for every weight.<br><code>d = X'(p - y) / n</code></div></li>
+          <li><div><b>Adjust.</b> A small step downhill for every weight.<br><code>w = w - lr * d</code></div></li>
+        </ol>
+      </div>
+      <div>
+        <h2>Six tabs, in reading order</h2>
+        <ol class="tabs">
+          <li><b>The data.</b> 10,000 CVEs, a plain-English data dictionary, and the label rule.</li>
+          <li><b>Watch it learn.</b> Next line, Step, Play or Train, with the active line highlighted.</li>
+          <li><b>One vulnerability.</b> How one CVE's score is built and where it sits on the S-curve.</li>
+          <li><b>One weight up close.</b> The loss valley for one weight, and the step downhill.</li>
+          <li><b>What it learned.</b> The weights ranked. Exploit chance and internet exposure come out on top.</li>
+          <li><b>Make the call.</b> Move the threshold and see how many known-exploited CVEs get deferred.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="split">
+      <div>
+        <h2>The threshold is a security decision</h2>
+        <p>At a threshold of 0.50 the model is right 93.6% of the time when it says FIX NOW,
+          but it only catches about half of the real FIX NOW rows. It defers 91 of the 278
+          vulnerabilities in the test data that attackers are already exploiting.</p>
+        <p>Lower the threshold to 0.10 and it catches 92% of the real FIX NOW rows, but 60% of
+          what it flags isn't urgent, and it still defers 34 exploited ones because it never
+          sees the KEV column. No setting wins both. Tab 6 lets you feel that trade directly.</p>
+        <div class="stack"><span>Python</span><span>NumPy</span><span>pandas</span><span>scikit-learn</span><span>matplotlib</span><span>Streamlit</span><span>unittest</span><span>GitHub</span></div>
+      </div>
+      <figure class="shot">
+        <div class="frame">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <img src="assets/vulnlab-threshold.jpg" width="1400" height="1190" loading="lazy"
+               alt="VulnLab's Make the call tab: a threshold slider at 0.50, counts and metrics, a red warning that 91 KEV vulnerabilities were deferred, a confusion matrix, a precision and recall curve, and a table showing the NumPy model matches scikit-learn.">
+        </div>
+        <figcaption>Tab 6, Make the call, on the 2,000 test rows.</figcaption>
+      </figure>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Jerry Oscar &middot; AC-5 VulnLab &middot; AI 7993 AI Capstone, Fall Semester 2026, Kennesaw State University</span>
+    <span>Data: NIST NVD, FIRST EPSS, CISA KEV. No employer or customer data.</span>
+  </div>
+</footer>
+
+</body>
+</html>

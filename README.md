@@ -3,6 +3,10 @@
 A teaching tool that lets you watch a machine-learning model learn to sort
 vulnerabilities into FIX NOW and DEFER, one step at a time.
 
+- **Try it live:** https://vulnlab-jerryoscar.streamlit.app/
+- **Project website:** https://jerryoscar.github.io/VulnLab/
+- **Presentation video:** https://youtu.be/seew6mUeMug
+
 ## Run it
 
 ```bash
